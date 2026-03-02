@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Beer-Lambert: Double Regression Analysis</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 3px solid #27ae60; margin-bottom: 20px; padding-bottom: 10px; }
+        .main-layout { display: grid; grid-template-columns: 300px 1fr; gap: 25px; }
+        .input-section { background: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px solid #e9ecef; }
+        textarea { width: 100%; height: 200px; font-family: monospace; padding: 10px; box-sizing: border-box; margin-bottom: 15px; }
+        button { width: 100%; padding: 12px; background: #27ae60; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #219150; }
+        .results-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .card { padding: 15px; border-radius: 8px; text-align: center; border-top: 5px solid; }
+        .card-nl { background: #e8f4fd; border-color: #3498db; }
+        .card-lin { background: #fdf2e9; border-color: #e67e22; }
+        .result-val { font-size: 1.3em; font-weight: bold; font-family: monospace; display: block; margin: 5px 0; }
+        canvas { width: 100%; background: white; border: 1px solid #ddd; border-radius: 8px; margin-top: 10px; }
+        .label { font-size: 0.85em; font-weight: bold; color: #666; text-transform: uppercase; }
+        input[type="number"] { width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ced4da; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Beer-Lambert: Double Regression Analysis</h1>
+        <p>Validation of k<sub>a</sub>: Direct Fit vs. Log-Linearization</p>
+    </div>
+
+    <div class="main-layout">
+        <div class="input-section">
+            <label>Optical Path L (m):</label>
+            <input type="number" id="pathL" value="0.1" step="0.01">
+            <label>Data (Cb [tab] I):</label>
+            <textarea id="dataInput">0	1000
+100	800
+250	580
+400	430
+600	280</textarea>
+            <button onclick="calculate()">Run Analysis</button>
+            <div id="ioInfo" style="margin-top:15px; font-size: 0.85em; font-weight: bold; color: #27ae60;"></div>
+        </div>
+
+        <div class="content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <span class="label">Direct Fit (I vs Cb)</span>
+                    <canvas id="canvasNL" width="400" height="300"></canvas>
+                </div>
+                <div>
+                    <span class="label">Linearization (Ln(Io/I) vs Cb)</span>
+                    <canvas id="canvasLin" width="400" height="300"></canvas>
+                </div>
+            </div>
+
+            <div class="results-container" id="resultsArea" style="display:none;">
+                <div class="card card-nl">
+                    <span class="label">Non-Linear Method (Direct)</span>
+                    <span class="result-val" id="kaNL">--</span>
+                    <small>k<sub>a</sub> (m²/g)</small>
+                    <div style="margin-top:10px; font-size:0.9em;">R² = <span id="r2NL">--</span></div>
+                </div>
+                <div class="card card-lin">
+                    <span class="label">Log-Method (Linearized)</span>
+                    <span class="result-val" id="kaLin">--</span>
+                    <small>k<sub>a</sub> (m²/g)</small>
+                    <div style="margin-top:10px; font-size:0.9em;">R² = <span id="r2Lin">--</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px; font-size: 0.8em; color: #888; border-top: 1px solid #ddd; padding-top: 15px;">
+        Developed by <strong>Jose María Fernández Sevilla - UAL</strong> | © 2026
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const L = parseFloat(document.getElementById('pathL').value);
+        const raw = document.getElementById('dataInput').value.trim();
+        let data = [];
+        let io = null;
+
+        raw.split('\n').forEach(row => {
+            const cols = row.trim().split(/\s+/);
+            if(cols.length >= 2) {
+                const x = parseFloat(cols[0]), y = parseFloat(cols[1]);
+                if(!isNaN(x) && !isNaN(y)) {
+                    data.push({x, y});
+                    if(x === 0) io = y;
+                }
+            }
+        });
+        if(io === null) io = data[0].y;
+        document.getElementById('ioInfo').innerText = "Detected Io: " + io + " µmol/m²s";
+
+        // --- 1. LOG-LINEAR REGRESSION (Matches Google Sheets) ---
+        let sXY = 0, sXX = 0;
+        let linPoints = [];
+        data.forEach(p => {
+            if(p.y > 0) {
+                let lnY = Math.log(io / p.y);
+                sXY += p.x * lnY;
+                sXX += p.x * p.x;
+                linPoints.push({x: p.x, y: lnY});
+            }
+        });
+        const m_lin = sXY / sXX;
+        const ka_lin = m_lin / L;
+        
+        const ssResLin = linPoints.reduce((a, p) => a + Math.pow(p.y - m_lin * p.x, 2), 0);
+        const ssTotLin = linPoints.reduce((a, p) => a + Math.pow(p.y, 2), 0);
+        const r2_lin = 1 - (ssResLin / ssTotLin);
+
+        // --- 2. NON-LINEAR REGRESSION (Minimizing Error in I Scale) ---
+        function getError(k) {
+            return data.reduce((a, p) => a + Math.pow(p.y - io * Math.exp(-k * L * p.x), 2), 0);
+        }
+        
+        let bestK = ka_lin;
+        let minErr = getError(bestK);
+        // High-precision sweep around the linear guess
+        for(let k = 0; k < 1; k += 0.00005) {
+            let err = getError(k);
+            if(err < minErr) { minErr = err; bestK = k; }
+        }
+        const ka_nl = bestK;
+
+        const meanI = data.reduce((a, b) => a + b.y, 0) / data.length;
+        const r2_nl = 1 - (minErr / data.reduce((a, p) => a + Math.pow(p.y - meanI, 2), 0));
+
+        // UI Update
+        document.getElementById('resultsArea').style.display = 'grid';
+        document.getElementById('kaNL').innerText = ka_nl.toFixed(6);
+        document.getElementById('r2NL').innerText = r2_nl.toFixed(6);
+        document.getElementById('kaLin').innerText = ka_lin.toFixed(10);
+        document.getElementById('r2Lin').innerText = r2_lin.toFixed(6);
+
+        draw(document.getElementById('canvasNL'), data, (x) => io * Math.exp(-ka_nl * L * x), "I", io*1.1);
+        draw(document.getElementById('canvasLin'), linPoints, (x) => m_lin * x, "Ln(Io/I)", Math.max(...linPoints.map(p=>p.y))*1.2);
+    }
+
+    function draw(canvas, points, fn, labelY, maxY) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0,0,400,300);
+        const maxX = Math.max(...points.map(p => p.x)) * 1.1;
+        const marg = {l:50, r:20, t:20, b:40};
+        const getX = v => marg.l + (v/maxX)*(400-marg.l-marg.r);
+        const getY = v => (300-marg.b) - (v/maxY)*(300-marg.t-marg.b);
+
+        // Axes
+        ctx.strokeStyle="#333"; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.moveTo(marg.l, marg.t); ctx.lineTo(marg.l, 300-marg.b); ctx.lineTo(400-marg.r, 300-marg.b); ctx.stroke();
+
+        // Regression Line
+        ctx.strokeStyle = labelY === "I" ? "#3498db" : "#e67e22";
+        ctx.lineWidth = 2.5; ctx.beginPath();
+        for(let i=0; i<=100; i++){
+            let px = (i/100)*maxX;
+            if(i===0) ctx.moveTo(getX(px), getY(fn(px))); else ctx.lineTo(getX(px), getY(fn(px)));
+        } ctx.stroke();
+
+        // Data Points
+        ctx.fillStyle="#e74c3c";
+        points.forEach(p => { ctx.beginPath(); ctx.arc(getX(p.x), getY(p.y), 4.5, 0, 7); ctx.fill(); });
+        
+        ctx.fillStyle="#666"; ctx.font="bold 10px Arial";
+        ctx.fillText(labelY, 5, 15); ctx.fillText("Cb", 380, 295);
+    }
+    window.onload = calculate;
+</script>
+</body>
+</html>

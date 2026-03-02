@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Iav Optimizer: Statistical Validation</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 3px solid #27ae60; margin-bottom: 20px; padding-bottom: 10px; }
+        .main-layout { display: grid; grid-template-columns: 350px 1fr; gap: 25px; }
+        .controls { background: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px solid #e9ecef; }
+        .control-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; font-size: 0.85em; margin-bottom: 5px; color: #2c3e50; }
+        input[type="range"] { width: 100%; margin-bottom: 5px; cursor: pointer; }
+        input[type="number"] { width: 80px; padding: 4px; border-radius: 4px; border: 1px solid #ccc; }
+        .value-display { font-weight: bold; color: #27ae60; float: right; }
+        
+        canvas { width: 100%; background: white; border: 1px solid #ddd; border-radius: 8px; margin-top: 10px; }
+        
+        .legend { display: flex; justify-content: center; gap: 20px; margin-top: 15px; font-weight: bold; }
+        .leg-item { display: flex; align-items: center; gap: 8px; }
+        .color-box { width: 30px; height: 5px; border-radius: 2px; }
+
+        .btn-optimize { 
+            width: 100%; padding: 12px; background: #27ae60; color: white; border: none; 
+            border-radius: 5px; font-weight: bold; cursor: pointer; transition: background 0.3s;
+            margin-top: 10px; font-size: 1em;
+        }
+        .btn-optimize:hover { background: #219150; }
+        
+        .stats-panel {
+            margin-top: 15px; padding: 12px; background: #e8f5e9; border-radius: 8px;
+            border-left: 5px solid #27ae60; font-size: 0.9em; display: none;
+        }
+        .stats-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .stats-val { font-weight: bold; color: #1b5e20; }
+
+        .formulas-container { margin-top: 25px; padding: 20px; background: #f1f8e9; border-radius: 10px; text-align: center; border: 1px solid #c8e6c9; }
+        .formula-block { margin: 15px 0; font-family: "Times New Roman", serif; font-size: 1.1em; color: #2e7d32; line-height: 1.6; }
+        .formula-label { font-family: 'Segoe UI', sans-serif; font-size: 0.7em; font-weight: bold; color: #666; text-transform: uppercase; display: block; margin-bottom: 5px; }
+        
+        .attribution { text-align: center; margin-top: 30px; font-size: 0.85em; color: #888; border-top: 1px solid #ddd; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Cylindrical Geometry: f-Factor & Error Analysis</h1>
+        <p>Optimization and Statistical Validation of the Simplified Model</p>
+    </div>
+
+    <div class="main-layout">
+        <div class="controls">
+            <div class="control-group">
+                <label>Io (µmol photons/m²·s) <span class="value-display" id="valIo">1000</span></label>
+                <input type="range" id="inputIo" min="0" max="2500" value="1000">
+            </div>
+            <div class="control-group">
+                <label>Max Cb (g/m³) <span class="value-display" id="valMaxCb">1000</span></label>
+                <input type="range" id="inputMaxCb" min="100" max="5000" value="1000">
+            </div>
+            <div class="control-group">
+                <label>ka (m²/g)</label>
+                <input type="number" id="inputKa" value="0.1" step="0.01">
+            </div>
+            <div class="control-group">
+                <label>R (Radius, m)</label>
+                <input type="number" id="inputR" value="0.05" step="0.01">
+            </div>
+            <div class="control-group">
+                <label>f factor</label>
+                <input type="number" id="inputF" value="1.2" step="0.01">
+            </div>
+            <div class="control-group">
+                <label>Alpha (degrees) <span class="value-display" id="valAlpha">0°</span></label>
+                <input type="range" id="inputAlpha" min="0" max="90" value="0">
+            </div>
+            
+            <button class="btn-optimize" onclick="findBestF()">Find best f & Analyze</button>
+            
+            <div id="stats-panel" class="stats-panel">
+                <div class="stats-row"><span>Optimal f:</span> <span class="stats-val" id="resF">-</span></div>
+                <div class="stats-row"><span>R² (Fit Quality):</span> <span class="stats-val" id="resR2">-</span></div>
+                <div class="stats-row"><span>Max Error:</span> <span class="stats-val" id="resMaxE">-</span></div>
+                <div class="stats-row"><span>RRMSE:</span> <span class="stats-val" id="resRRMSE">-</span></div>
+            </div>
+        </div>
+
+        <div class="graph-area">
+            <canvas id="canvasIav" width="650" height="400"></canvas>
+            <div class="legend">
+                <div class="leg-item"><div class="color-box" style="background: red;"></div> Simplified (Leq)</div>
+                <div class="leg-item"><div class="color-box" style="background: green;"></div> Rigorous Integral</div>
+            </div>
+
+            <div class="formulas-container">
+                <div class="formula-block">
+                    <span class="formula-label">Simplified Iav Model</span>
+                    <i>I<sub>av,simp</sub></i> = ( <i>I<sub>o</sub></i> / ( <i>k<sub>a</sub> · C<sub>b</sub> · L<sub>eq</sub></i> ) ) · ( 1 - exp( -<i>k<sub>a</sub> · C<sub>b</sub> · L<sub>eq</sub></i> ) )
+                </div>
+                <div class="formula-block">
+                    <span class="formula-label">Rigorous Integral Model</span>
+                    <i>I<sub>av,cyl</sub></i> = [ <i>I<sub>o</sub></i> / ( <i>&pi; · R<sup>2</sup></i> ) ] · &int;&int; exp( -<i>k<sub>a</sub> · C<sub>b</sub> · path</i> / cos(<i>&alpha;</i>) ) dx dy
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="attribution">
+        Developed by <strong>Jose María Fernández Sevilla - UAL</strong> | Assisted by Google Gemini | © 2026
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvasIav');
+    const ctx = canvas.getContext('2d');
+
+    function updateValues() {
+        document.getElementById('valIo').innerText = document.getElementById('inputIo').value;
+        document.getElementById('valMaxCb').innerText = document.getElementById('inputMaxCb').value;
+        document.getElementById('valAlpha').innerText = document.getElementById('inputAlpha').value + "°";
+        draw();
+    }
+
+    function calculateIavIntegral(Io, ka, Cb, R, alphaRad) {
+        if (Cb === 0) return Io;
+        let sum = 0;
+        const steps = 40; 
+        const stepSize = (2 * R) / steps;
+        const cosAlpha = Math.cos(alphaRad);
+        for (let i = 0; i < steps; i++) {
+            let x = -R + (i + 0.5) * stepSize;
+            let maxY = Math.sqrt(R * R - x * x);
+            let ySteps = Math.max(1, Math.round(2 * maxY / stepSize)); 
+            let yStepSize = (2 * maxY) / ySteps;
+            for (let j = 0; j < ySteps; j++) {
+                let y = -maxY + (j + 0.5) * yStepSize;
+                let path = (maxY - y) / cosAlpha;
+                sum += Math.exp(-ka * Cb * path) * yStepSize * stepSize;
+            }
+        }
+        return (Io / (Math.PI * R * R)) * sum;
+    }
+
+    function getIavSimp(Io, ka, Cb, f, R, alphaRad) {
+        if (Cb === 0) return Io;
+        const Leq = (f * R) / Math.cos(alphaRad);
+        return (Io / (ka * Cb * Leq)) * (1 - Math.exp(-ka * Cb * Leq));
+    }
+
+    function findBestF() {
+        const Io = parseFloat(document.getElementById('inputIo').value);
+        const maxCb = parseFloat(document.getElementById('inputMaxCb').value);
+        const ka = parseFloat(document.getElementById('inputKa').value);
+        const R = parseFloat(document.getElementById('inputR').value);
+        const alphaRad = (parseFloat(document.getElementById('inputAlpha').value) * Math.PI / 180);
+
+        const nPoints = 25;
+        let rigVals = [];
+        let meanRig = 0;
+        for (let i = 0; i <= nPoints; i++) {
+            let cb = (maxCb * i) / nPoints;
+            let val = calculateIavIntegral(Io, ka, cb, R, alphaRad);
+            rigVals.push({ cb, val });
+            meanRig += val;
+        }
+        meanRig /= (nPoints + 1);
+
+        let bestF = 1.0, minSSE = Infinity;
+        for (let f = 0.4; f <= 3.5; f += 0.005) {
+            let sse = 0;
+            for (let p of rigVals) {
+                sse += Math.pow(getIavSimp(Io, ka, p.cb, f, R, alphaRad) - p.val, 2);
+            }
+            if (sse < minSSE) { minSSE = sse; bestF = f; }
+        }
+
+        // Calculate Stats with bestF
+        let maxErrPct = 0, ssRes = 0, ssTot = 0, sumSqRelErr = 0;
+        for (let p of rigVals) {
+            let simp = getIavSimp(Io, ka, p.cb, bestF, R, alphaRad);
+            let absErr = Math.abs(simp - p.val);
+            if (p.val > 0) maxErrPct = Math.max(maxErrPct, absErr / p.val);
+            ssRes += Math.pow(simp - p.val, 2);
+            ssTot += Math.pow(p.val - meanRig, 2);
+            sumSqRelErr += Math.pow(absErr / p.val, 2);
+        }
+
+        const r2 = 1 - (ssRes / ssTot);
+        const rrmse = Math.sqrt(sumSqRelErr / (nPoints + 1));
+
+        // Update UI
+        document.getElementById('inputF').value = bestF.toFixed(3);
+        document.getElementById('resF').innerText = bestF.toFixed(3);
+        document.getElementById('resR2').innerText = r2.toFixed(4);
+        document.getElementById('resMaxE').innerText = (maxErrPct * 100).toFixed(2) + "%";
+        document.getElementById('resRRMSE').innerText = (rrmse * 100).toFixed(2) + "%";
+        document.getElementById('stats-panel').style.display = 'block';
+        
+        updateValues();
+    }
+
+    function draw() {
+        const Io = parseFloat(document.getElementById('inputIo').value);
+        const maxCb = parseFloat(document.getElementById('inputMaxCb').value);
+        const ka = parseFloat(document.getElementById('inputKa').value);
+        const R = parseFloat(document.getElementById('inputR').value);
+        const f = parseFloat(document.getElementById('inputF').value);
+        const alphaRad = (parseFloat(document.getElementById('inputAlpha').value) * Math.PI / 180);
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const m = { l: 75, r: 35, t: 40, b: 70 };
+        const getX = v => m.l + (v / maxCb) * (canvas.width - m.l - m.r);
+        const getY = v => (canvas.height - m.b) - (v / Io) * (canvas.height - m.t - m.b);
+
+        ctx.strokeStyle = "#444"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, canvas.height - m.b);
+        ctx.lineTo(canvas.width - m.r, canvas.height - m.b); ctx.stroke();
+
+        ctx.fillStyle = "#555"; ctx.font = "11px Arial"; ctx.textAlign = "right";
+        for(let i=0; i<=5; i++) {
+            let val = (Io * i / 5).toFixed(0);
+            ctx.fillText(val, m.l - 12, getY(val) + 4);
+        }
+        ctx.textAlign = "center";
+        for(let i=0; i<=5; i++) {
+            let val = (maxCb * i / 5).toFixed(0);
+            ctx.fillText(val, getX(val), canvas.height - m.b + 25);
+        }
+
+        // Curves
+        ctx.strokeStyle = "red"; ctx.lineWidth = 3; ctx.beginPath();
+        for (let cb = 0; cb <= maxCb; cb += maxCb / 100) {
+            let y = getY(getIavSimp(Io, ka, cb, f, R, alphaRad));
+            if (cb === 0) ctx.moveTo(getX(cb), y); else ctx.lineTo(getX(cb), y);
+        } ctx.stroke();
+
+        ctx.strokeStyle = "green"; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        for (let cb = 0; cb <= maxCb; cb += maxCb / 40) {
+            let y = getY(calculateIavIntegral(Io, ka, cb, R, alphaRad));
+            if (cb === 0) ctx.moveTo(getX(cb), y); else ctx.lineTo(getX(cb), y);
+        } ctx.stroke();
+        ctx.setLineDash([]); 
+
+        ctx.fillStyle = "#000"; ctx.font = "bold 14px Arial";
+        ctx.fillText("Concentration Cb (g/m³)", canvas.width/2 + 20, canvas.height - 15);
+        ctx.save(); ctx.translate(25, canvas.height/2); ctx.rotate(-Math.PI/2);
+        ctx.fillText("Avg Irradiance Iav", 0, 0); ctx.restore();
+    }
+
+    document.querySelectorAll('input').forEach(input => input.addEventListener('input', updateValues));
+    window.onload = updateValues;
+</script>
+</body>
+</html>

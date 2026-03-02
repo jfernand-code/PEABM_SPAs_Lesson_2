@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAL - Lesson 2 Index</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono&display=swap');
+        
+        :root {
+            --algae-dark: #1b4332;
+            --algae-mid: #2d6a4f;
+            --bg-sage-green: #dcede4; 
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-sage-green); 
+            color: #1e293b;
+        }
+
+        .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            border: 1px solid rgba(45, 106, 79, 0.15);
+        }
+
+        .card:hover { 
+            transform: translateY(-5px); 
+            border-color: var(--algae-mid); 
+            box-shadow: 0 20px 40px -10px rgba(27, 67, 50, 0.2); 
+        }
+
+        .btn-lang { transition: all 0.2s; background: white; border: 1px solid #cbd5e1; }
+        .btn-lang.active { background: var(--algae-dark); color: white; font-weight: bold; border-color: var(--algae-dark); }
+        
+        .accent-line {
+            height: 4px;
+            width: 50px;
+            background: var(--algae-mid);
+            border-radius: 2px;
+        }
+
+        .header-bg {
+            background: radial-gradient(circle at top right, rgba(45, 106, 79, 0.15), transparent);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-6 md:p-12 header-bg">
+
+    <div class="max-w-5xl mx-auto">
+        <div class="flex justify-end gap-2 mb-10 no-print">
+            <button onclick="setLang('es')" id="btn-es" class="btn-lang px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider">ES</button>
+            <button onclick="setLang('en')" id="btn-en" class="btn-lang px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider">EN</button>
+            <button onclick="setLang('de')" id="btn-de" class="btn-lang px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider">DE</button>
+        </div>
+
+        <header class="mb-14">
+            <div class="accent-line mb-6"></div>
+            <p id="sub-header" class="text-emerald-900 font-mono text-[10px] font-bold uppercase tracking-[0.3em] mb-2">CIESOL / Departamento de Ingeniería Química - UAL</p>
+            <h1 class="text-5xl md:text-7xl font-black text-slate-900 tracking-tighter leading-none mb-4">
+                <span id="lesson-text"></span> <span class="text-emerald-700">02</span>
+            </h1>
+            <p id="header-desc" class="text-slate-700 max-w-2xl text-lg font-light leading-relaxed italic"></p>
+        </header>
+
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-6" id="main-grid"></main>
+
+        <footer class="mt-20 pt-10 border-t border-slate-300 flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="text-[10px] text-slate-500 uppercase font-semibold tracking-[0.2em] text-center md:text-left">
+                CIESOL / Departamento de Ingeniería Química • UAL • 2026
+            </div>
+            <div class="bg-white/60 backdrop-blur px-8 py-4 rounded-2xl border border-emerald-200 text-center shadow-sm">
+                <p class="text-[11px] font-medium text-emerald-950">
+                    <span id="attribution"></span>
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const langData = {
+            es: {
+                lesson: "LECCIÓN",
+                desc: "Distribución de luz, perfiles de irradiancia local e irradiancia media en diferentes geometrías de fotobiorreactores.",
+                attr: "Diseñado por José María Fernández-Sevilla - Asistido por Google Gemini",
+                btn: "Abrir recurso →",
+                items: [
+                    { t: "Posición Solar e Irradiancia", d: "Cálculo de irradiancia incidente y posición solar para Almería.", f: "1-SunPositionIoAlmeria.OK.html", cat: "SIMULADOR" },
+                    { t: "Regresión de Beer-Lambert", d: "Análisis de regresión doble para determinar el coeficiente ka.", f: "2-Microalgae_kaRegression.OK.html", cat: "ANÁLISIS" },
+                    { t: "Perfiles en Geometría Plana", d: "Simulador de irradiancia local y media para luz directa y difusa.", f: "3-I_pFlatWith-Iav.OK.html", cat: "IRRADIANCIA" },
+                    { t: "Perfiles en Geometría Cilíndrica", d: "Visualización del perfil de irradiancia local Ip en columnas.", f: "4-I_pProfilelCyl.v2.html", cat: "IRRADIANCIA" },
+                    { t: "Optimización Iav Cilíndrica", d: "Validación estadística de modelos simplificados.", f: "5-IavSimpleCylDirectOptf.OK.html", cat: "VALIDACIÓN" },
+                    { t: "Optimización Iav Plana Difusa", d: "Ajuste de modelos bajo condiciones de luz difusa.", f: "6-IavSimpleFlatDiffuseOptf.OK.html", cat: "VALIDACIÓN" },
+                    { t: "Guía Maestra de Ecuaciones", d: "Compendio completo de ecuaciones para el Máster.", f: "7-Lesson2EquationReference.OK.html", cat: "REFERENCIA" }
+                ]
+            },
+            en: {
+                lesson: "LESSON",
+                desc: "Light distribution, local irradiance profiles and average irradiance in different photobioreactor geometries.",
+                attr: "Designed by José María Fernández-Sevilla - Assisted by Google Gemini",
+                btn: "Open resource →",
+                items: [
+                    { t: "Solar Position & Irradiance", d: "Calculation of incident irradiance and solar position for Almeria.", f: "1-SunPositionIoAlmeria.OK.html", cat: "SIMULATOR" },
+                    { t: "Beer-Lambert Regression", d: "Double regression analysis to determine the absorption coefficient ka.", f: "2-Microalgae_kaRegression.OK.html", cat: "ANALYSIS" },
+                    { t: "Flat Geometry Profiles", d: "Local and average irradiance simulator for direct and diffuse light.", f: "3-I_pFlatWith-Iav.OK.html", cat: "IRRADIANCE" },
+                    { t: "Cylindrical Geometry Profiles", d: "Ip local irradiance profile visualization in columns.", f: "4-I_pProfilelCyl.v2.html", cat: "IRRADIANCE" },
+                    { t: "Cylindrical Iav Optimization", d: "Statistical validation of simplified models.", f: "5-IavSimpleCylDirectOptf.OK.html", cat: "VALIDATION" },
+                    { t: "Diffuse Flat Iav Optimization", d: "Model fitting under diffuse light conditions.", f: "6-IavSimpleFlatDiffuseOptf.OK.html", cat: "VALIDATION" },
+                    { t: "Master Equation Guide", d: "Complete compendium of equations for the Master's degree.", f: "7-Lesson2EquationReference.OK.html", cat: "REFERENCE" }
+                ]
+            },
+            de: {
+                lesson: "LEKTION",
+                desc: "Lichtverteilung, lokale Bestrahlungsstärkeprofile und mittlere Bestrahlungsstärke in verschiedenen Bioreaktorgeometrien.",
+                attr: "Entworfen von José María Fernández-Sevilla - Unterstützt durch Google Gemini",
+                btn: "Ressource öffnen →",
+                items: [
+                    { t: "Sonnenstand & Bestrahlung", d: "Berechnung der Bestrahlungsstärke und des Sonnenstands für Almeria.", f: "1-SunPositionIoAlmeria.OK.html", cat: "SIMULATOR" },
+                    { t: "Beer-Lambert Regression", d: "Doppelte Regressionsanalyse zur Bestimmung von ka.", f: "2-Microalgae_kaRegression.OK.html", cat: "ANALYSE" },
+                    { t: "Flache Geometrieprofile", d: "Lokaler und mittlerer Bestrahlungssimulator.", f: "3-I_pFlatWith-Iav.OK.html", cat: "BESTRAHLUNG" },
+                    { t: "Zylindrische Profile", d: "Visualisierung des Ip-Profils in Säulen.", f: "4-I_pProfilelCyl.v2.html", cat: "BESTRAHLUNG" },
+                    { t: "Zylindrische Optimierung", d: "Statistische Validierung vereinfachter Modelle.", f: "5-IavSimpleCylDirectOptf.OK.html", cat: "VALIDIERUNG" },
+                    { t: "Flache Diffuse Optimierung", d: "Modellanpassung unter diffusen Lichtverhältnissen.", f: "6-IavSimpleFlatDiffuseOptf.OK.html", cat: "VALIDIERUNG" },
+                    { t: "Gleichungsreferenz", d: "Vollständiges Kompendium der Gleichungen für den Master.", f: "7-Lesson2EquationReference.OK.html", cat: "REFERENZ" }
+                ]
+            }
+        };
+
+        function setLang(lang) {
+            const data = langData[lang];
+            document.getElementById('lesson-text').innerText = data.lesson;
+            document.getElementById('header-desc').innerText = data.desc;
+            document.getElementById('attribution').innerText = data.attr;
+            document.querySelectorAll('.btn-lang').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+            const grid = document.getElementById('main-grid');
+            grid.innerHTML = '';
+            data.items.forEach((item, idx) => {
+                const isFull = idx === 6;
+                grid.innerHTML += `
+                    <a href="${item.f}" class="card p-8 rounded-3xl flex flex-col justify-between ${isFull ? 'md:col-span-2' : ''}">
+                        <div>
+                            <span class="text-[9px] font-mono text-emerald-800 font-bold uppercase tracking-widest">${item.cat}</span>
+                            <h3 class="text-xl font-extrabold text-slate-900 mt-2">${item.t}</h3>
+                            <p class="text-sm text-slate-600 mt-4 leading-relaxed italic">${item.d}</p>
+                        </div>
+                        <div class="mt-8 flex items-center text-emerald-800 text-[10px] font-black uppercase tracking-widest group">
+                            <span class="border-b-2 border-emerald-700 pb-1 group-hover:border-emerald-400 group-hover:text-emerald-600 transition-all">${data.btn}</span>
+                        </div>
+                    </a>`;
+            });
+        }
+        setLang('es');
+    </script>
+</body>
+</html>

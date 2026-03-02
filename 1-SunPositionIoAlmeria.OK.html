@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Simulator & I_o Irradiance - Concepto: Jose M.</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; align-items: center; background: #eef2f5; padding: 20px; }
+        .container { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); width: 520px; position: relative; }
+        .lang-selector { position: absolute; top: 15px; right: 15px; }
+        select { padding: 4px; border-radius: 4px; border: 1px solid #ccc; cursor: pointer; background: #fff; }
+        .inputs { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; margin-bottom: 20px; margin-top: 25px; }
+        .time-control { display: flex; align-items: center; gap: 5px; }
+        input { padding: 5px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        button { cursor: pointer; padding: 6px 12px; background: #3498db; color: white; border: none; border-radius: 4px; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #2980b9; }
+        .btn-excel { background: #27ae60; width: 100%; margin-top: 15px; font-size: 1em; }
+        .btn-excel:hover { background: #219150; }
+        canvas { background: #fff; border-bottom: 4px solid #7f8c8d; margin: 15px 0; border-radius: 4px; width: 100%; }
+        .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .res-box { text-align: center; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e1e4e8; }
+        .highlight { font-size: 1.2em; font-weight: bold; color: #d35400; display: block; }
+        .par-box { grid-column: span 2; background: #e8f5e9; border-color: #c8e6c9; }
+        .par-val { color: #2e7d32; font-size: 1.5em; font-weight: bold; }
+        .info-panel { background: #fffde7; padding: 12px; border-radius: 8px; border-left: 5px solid #f1c40f; font-size: 0.9em; line-height: 1.6; }
+        .copyright { margin-top: 25px; font-size: 0.75em; color: #95a5a6; text-align: center; border-top: 1px solid #eee; padding-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="lang-selector">
+        <select id="langSel" onchange="updateLanguage()">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+        </select>
+    </div>
+
+    <h2 id="ui-title">Simulador de Poste e Irradiancia I<sub>o</sub></h2>
+    
+    <div class="inputs">
+        <label id="ui-date">Fecha:</label>
+        <input type="date" id="dateInput" value="2026-03-02">
+        
+        <label id="ui-time">Hora (±30min):</label>
+        <div class="time-control">
+            <button onclick="adjustTime(-30)">-</button>
+            <input type="time" id="timeInput" value="12:00">
+            <button onclick="adjustTime(30)">+</button>
+        </div>
+
+        <label id="ui-lat">Latitud:</label>
+        <input type="number" id="lat" value="36.84" step="0.01">
+
+        <label id="ui-lon">Longitud:</label>
+        <input type="number" id="lon" value="-2.46" step="0.01">
+    </div>
+
+    <div class="results-grid">
+        <div class="res-box"><span id="ui-zenith-label">Cenital (Poste)</span><span id="zenithRes" class="highlight">0°</span></div>
+        <div class="res-box"><span id="ui-elev-label">Elevación Solar</span><span id="elevRes" class="highlight" style="color: #2980b9;">0°</span></div>
+        <div class="res-box par-box">
+            <span id="ui-io-label">Irradiancia PAR (I<sub>o</sub>)</span>
+            <span id="parRes" class="par-val">0</span> 
+            <small>µmol·fotones/(m²·s)</small>
+        </div>
+    </div>
+
+    <canvas id="solarCanvas" width="400" height="180"></canvas>
+
+    <div class="info-panel">
+        <strong id="ui-ephem">Efemérides del día:</strong><br>
+        • <span id="ui-max-elev">Máxima Elevación</span>: <span id="maxElev">0</span>° | <span id="ui-noon">Mediodía</span>: <span id="noonTime">0</span>h<br>
+        • <strong>I<sub>o</sub> <span id="ui-max-io">máxima</span>:</strong> <span id="maxPar">0</span> µmol/(m²·s)<br>
+        • <span id="ui-sunlight">Luz Solar</span>: <span id="sunrise">0</span>h - <span id="sunset">0</span>h
+    </div>
+
+    <button id="ui-dl-btn" class="btn-excel" onclick="downloadExcel()">📥 Descargar Excel con I<sub>o</sub> (10 min)</button>
+
+    <div class="copyright">
+        © 2026 - Concepto y Diseño: Jose M. | Asistencia Técnica: Gemini AI
+    </div>
+</div>
+
+<script>
+const LST = 15; // GMT+1 Estándar
+const i18n = {
+    es: { title: "Simulador de Poste e Irradiancia I_o", date: "Fecha:", time: "Hora (±30min):", lat: "Latitud:", lon: "Longitud:", zenith: "Cenital (Poste)", elev: "Elevación Solar", io: "Irradiancia PAR (I_o)", ephem: "Efemérides del día:", maxElev: "Máxima Elevación", noon: "Mediodía", maxIo: "máxima", sunlight: "Luz Solar", dlBtn: "📥 Descargar Excel con I_o (10 min)", file: "Solar_PAR" },
+    en: { title: "Pole Simulator & I_o Irradiance", date: "Date:", time: "Time (±30min):", lat: "Latitude:", lon: "Longitude:", zenith: "Zenith (Pole)", elev: "Solar Elevation", io: "PAR Irradiance (I_o)", ephem: "Day Ephemeris:", maxElev: "Max Elevation", noon: "Solar Noon", maxIo: "maximum", sunlight: "Sunlight", dlBtn: "📥 Download Excel with I_o (10 min)", file: "Solar_PAR_EN" },
+    de: { title: "Mast-Simulator & I_o Bestrahlungsstärke", date: "Datum:", time: "Zeit (±30min):", lat: "Breitengrad:", lon: "Längengrad:", zenith: "Zenit (Mast)", elev: "Sonnenhöhe", io: "PAR-Strahlung (I_o)", ephem: "Tagesephemeriden:", maxElev: "Max. Höhe", noon: "Mittag", maxIo: "Maximum", sunlight: "Sonnenlicht", dlBtn: "📥 Excel mit I_o herunterladen (10 Min)", file: "Solar_PAR_DE" },
+    fr: { title: "Simulateur de Poteau & Irradiance I_o", date: "Date:", time: "Heure (±30min):", lat: "Latitude:", lon: "Longitude:", zenith: "Zénith (Poteau)", elev: "Élévation Solaire", io: "Irradiance PAR (I_o)", ephem: "Éphémérides du jour:", maxElev: "Élévation Max", noon: "Midi", maxIo: "maximale", sunlight: "Lumière du jour", dlBtn: "📥 Télécharger Excel avec I_o (10 min)", file: "Solaire_PAR_FR" }
+};
+
+function updateLanguage() {
+    const lang = document.getElementById('langSel').value;
+    const t = i18n[lang];
+    document.getElementById('ui-title').innerHTML = t.title.replace('I_o', 'I<sub>o</sub>');
+    document.getElementById('ui-date').innerText = t.date;
+    document.getElementById('ui-time').innerText = t.time;
+    document.getElementById('ui-lat').innerText = t.lat;
+    document.getElementById('ui-lon').innerText = t.lon;
+    document.getElementById('ui-zenith-label').innerText = t.zenith;
+    document.getElementById('ui-elev-label').innerText = t.elev;
+    document.getElementById('ui-io-label').innerHTML = t.io.replace('I_o', 'I<sub>o</sub>');
+    document.getElementById('ui-ephem').innerText = t.ephem;
+    document.getElementById('ui-max-elev').innerText = t.maxElev;
+    document.getElementById('ui-noon').innerText = t.noon;
+    document.getElementById('ui-max-io').innerText = t.maxIo;
+    document.getElementById('ui-sunlight').innerText = t.sunlight;
+    document.getElementById('ui-dl-btn').innerHTML = t.dlBtn.replace('I_o', 'I<sub>o</sub>');
+    update();
+}
+
+function calculateSolar(lat, lon, n, hourDec) {
+    const delta = 23.45 * Math.sin((360/365 * (n + 284)) * Math.PI/180);
+    const B = (360/364 * (n - 81)) * Math.PI/180;
+    const Et = 9.87 * Math.sin(2*B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const solarTime = hourDec + (4 * (lon - LST) + Et) / 60;
+    const omega = 15 * (solarTime - 12);
+    const latR = lat * Math.PI/180, deltaR = delta * Math.PI/180, omegaR = omega * Math.PI/180;
+    const cosZ = Math.sin(latR)*Math.sin(deltaR) + Math.cos(latR)*Math.cos(deltaR)*Math.cos(omegaR);
+    let zenith = Math.acos(Math.max(-1, Math.min(1, cosZ))) * 180/Math.PI;
+    let Io = 0;
+    if (zenith < 90) {
+        const Iext = 1367 * (1 + 0.033 * Math.cos((360 * n / 365) * Math.PI / 180));
+        const Rg = 0.7 * Iext * Math.cos(zenith * Math.PI / 180);
+        Io = Rg * 2.1;
+    }
+    return { zenith, delta, Io, noonOffset: (4 * (lon - LST) + Et) / 60 };
+}
+
+function update() {
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lon = parseFloat(document.getElementById('lon').value);
+    const dVal = new Date(document.getElementById('dateInput').value);
+    const n = Math.floor((dVal - new Date(dVal.getFullYear(), 0, 0)) / 86400000);
+    const [h, m] = document.getElementById('timeInput').value.split(':').map(Number);
+    const data = calculateSolar(lat, lon, n, h + m/60);
+    const noonLocal = 12 - data.noonOffset;
+    const dataNoon = calculateSolar(lat, lon, n, noonLocal);
+    const cosOmegaS = -Math.tan(lat*Math.PI/180) * Math.tan(data.delta*Math.PI/180);
+    const omegaS = Math.acos(Math.max(-1, Math.min(1, cosOmegaS))) * 180/Math.PI;
+    const diffH = omegaS / 15;
+
+    document.getElementById('zenithRes').innerText = data.zenith.toFixed(1) + "°";
+    document.getElementById('elevRes').innerText = Math.max(0, 90 - data.zenith).toFixed(1) + "°";
+    document.getElementById('parRes').innerText = Math.round(data.Io);
+    document.getElementById('maxElev').innerText = (90 - Math.abs(lat - data.delta)).toFixed(1);
+    document.getElementById('maxPar').innerText = Math.round(dataNoon.Io);
+    document.getElementById('noonTime').innerText = formatH(noonLocal);
+    document.getElementById('sunrise').innerText = formatH(noonLocal - diffH);
+    document.getElementById('sunset').innerText = formatH(noonLocal + diffH);
+    draw(data.zenith);
+}
+
+function downloadExcel() {
+    const lang = document.getElementById('langSel').value;
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lon = parseFloat(document.getElementById('lon').value);
+    const dVal = new Date(document.getElementById('dateInput').value);
+    const n = Math.floor((dVal - new Date(dVal.getFullYear(), 0, 0)) / 86400000);
+    const dataRef = calculateSolar(lat, lon, n, 12);
+    const cosOmegaS = -Math.tan(lat*Math.PI/180) * Math.tan(dataRef.delta*Math.PI/180);
+    const omegaS = Math.acos(Math.max(-1, Math.min(1, cosOmegaS))) * 180/Math.PI;
+    const noonLocal = 12 - dataRef.noonOffset;
+    
+    let csv = "Time;Zenith;Elevation;Io\n";
+    for(let h = noonLocal - (omegaS/15); h <= noonLocal + (omegaS/15); h += 10/60) {
+        const res = calculateSolar(lat, lon, n, h);
+        csv += `${formatH(h)};${res.zenith.toFixed(2).replace('.',',')};${(90-res.zenith).toFixed(2).replace('.',',')};${Math.round(res.Io)}\n`;
+    }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${i18n[lang].file}_${document.getElementById('dateInput').value}.csv`;
+    link.click();
+}
+
+function formatH(dec) {
+    let h = Math.floor(dec), m = Math.round((dec % 1) * 60);
+    if (m === 60) { h++; m = 0; }
+    if (h < 0) h += 24; if (h >= 24) h -= 24;
+    return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+}
+
+function adjustTime(mins) {
+    let [h, m] = document.getElementById('timeInput').value.split(':').map(Number);
+    let date = new Date(); date.setHours(h); date.setMinutes(m + mins);
+    document.getElementById('timeInput').value = date.toTimeString().slice(0,5);
+    update();
+}
+
+function draw(zenith) {
+    const ctx = document.getElementById('solarCanvas').getContext('2d');
+    ctx.clearRect(0,0,400,180);
+    const ground = 150, pX = 150, pH = 50;
+    
+    // Suelo
+    ctx.strokeStyle = "#7f8c8d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20,ground); ctx.lineTo(380,ground); ctx.stroke();
+    
+    // Poste (Fino: 2.5px)
+    ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(pX,ground); ctx.lineTo(pX,ground-pH); ctx.stroke();
+    
+    if (zenith < 90) {
+        const sLen = pH * Math.tan(zenith * Math.PI/180);
+        const r = 110, angR = (zenith-90) * Math.PI/180;
+        const sX = pX + r * Math.cos(angR), sY = ground + r * Math.sin(angR);
+
+        // Sombra
+        ctx.fillStyle = "rgba(0,0,0,0.15)"; ctx.fillRect(pX, ground, sLen, 4);
+        
+        // Línea guía naranja discontinua (Sol -> Base del poste)
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = "#e67e22";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sX, sY);
+        ctx.lineTo(pX, ground);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Sol
+        ctx.fillStyle = "#f1c40f"; ctx.beginPath(); ctx.arc(sX, sY, 12, 0, 7); ctx.fill();
+        
+        // Rayo tenue a la punta
+        ctx.strokeStyle = "rgba(241, 196, 15, 0.3)";
+        ctx.beginPath(); ctx.moveTo(sX, sY); ctx.lineTo(pX, ground-pH); ctx.stroke();
+    }
+}
+
+document.querySelectorAll('input').forEach(i => i.addEventListener('input', update));
+updateLanguage();
+</script>
+</body>
+</html>

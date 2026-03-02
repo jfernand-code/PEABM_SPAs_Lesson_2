@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>UAL Master Reference: Full Irradiance Equations</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root { --flat: #2980b9; --cyl: #f39c12; --dark: #2c3e50; --bg: #fdfdfd; --accent: #c0392b; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f0f2f5; }
+        
+        .toggle-container { position: sticky; top: 10px; display: flex; justify-content: flex-end; z-index: 1000; margin-bottom: 10px; }
+        .btn-toggle { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.3s; }
+        .btn-toggle:hover { background: #a93226; transform: scale(1.05); }
+
+        header { text-align: center; border-bottom: 5px solid var(--dark); margin-bottom: 30px; padding: 20px; background: white; border-radius: 8px; }
+        h1 { margin: 0; color: var(--dark); font-size: 1.6em; }
+        h2 { background: var(--dark); color: white; padding: 12px 20px; border-radius: 6px; margin-top: 40px; font-size: 1.3em; }
+        
+        .section-box { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 4px solid #ccc; }
+        .flat { border-top-color: var(--flat); }
+        .cylindrical { border-top-color: var(--cyl); }
+        
+        .eq-container { background: var(--bg); padding: 15px; border: 1px dashed #cbd5e0; border-radius: 6px; margin: 15px 0; text-align: center; overflow-x: auto; }
+        strong { color: var(--dark); }
+        
+        .key-table { width: 100%; border-collapse: collapse; background: white; margin-top: 10px; }
+        .key-table th, .key-table td { border: 1px solid #dee2e6; padding: 12px; text-align: left; font-size: 0.9em; }
+        .key-table th { background-color: #f8f9fa; color: var(--dark); }
+        
+        .footer { text-align: center; font-size: 0.8em; color: #7f8c8d; margin-top: 50px; padding: 20px; border-top: 1px solid #ddd; }
+        @media print { .toggle-container { display: none; } body { background: white; padding: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="toggle-container">
+    <button class="btn-toggle" onclick="toggleLanguage()" id="langBtn">ESPAÑOL</button>
+</div>
+
+<header>
+    <h1 id="mainTitle">PHOTOBIOREACTOR ENGINEERING: COMPLETE EQUATION SET</h1>
+    <p id="subTitle">University of Almería | <strong>Full Irradiance Reference</strong></p>
+</header>
+
+<h2 id="sec1Title">1. Irradiance Profile Equations ($I_p$)</h2>
+<div class="section-box flat">
+    <h3 id="flatTitle1">1.1 Flat Geometry (Panels)</h3>
+    <div class="eq-container">
+        <strong id="flatDirect">Flat Profile:</strong> 
+        $$I_p(x) = I_o \cdot e^{\frac{-k_a \cdot C_b \cdot x}{\cos(\alpha)}}$$
+    </div>
+    <div class="eq-container">
+        <strong id="flatTotal">Total Diffuse Flat:</strong>
+        $$I_p(x) = \frac{I_o}{\pi} \cdot \int_{-\frac{\pi}{2}}^{\frac{\pi}{2}} e^{\frac{-k_a \cdot C_b \cdot x}{\cos(\alpha)}} d\alpha$$
+    </div>
+    <div class="eq-container">
+        <strong id="flatPartial">Partial Diffuse Flat:</strong>
+        $$I_p(x) = \frac{I_o}{\alpha_1 + \alpha_2} \cdot \int_{-\alpha_1}^{\alpha_2} e^{\frac{-k_a \cdot C_b \cdot x}{\cos(\alpha)}} d\alpha$$
+    </div>
+</div>
+
+<div class="section-box cylindrical">
+    <h3 id="cylTitle1">1.2 Cylindrical Geometry (Tubes)</h3>
+    <div class="eq-container">
+        <strong id="cylCart">Cartesian ($x,y$):</strong>
+        $$I_p(x,y) = I_o \cdot e^{\frac{-k_a \cdot C_b \cdot \left(\sqrt{R^2-x^2}-y \right)}{\cos(\alpha)}}$$
+    </div>
+    <div class="eq-container">
+        <strong id="cylCyl">Cylindrical ($r,\varphi$):</strong>
+        $$I_p(r,\varphi) = I_o \cdot e^{\frac{-k_a \cdot C_b \cdot \left(\sqrt{R^2-\left( r \cdot \cos(\varphi)\right)^2}-r \cdot \sin(\varphi) \right)}{\cos(\alpha)}}$$
+    </div>
+    <div class="eq-container">
+        <strong id="cylShift">Cylindrical with Shift $\gamma$:</strong>
+        $$I_p(r,\varphi) = I_o \cdot e^{\frac{-k_a \cdot C_b \cdot \left(\sqrt{R^2-\left( r \cdot \cos(\varphi+\gamma)\right)^2}-r \cdot \sin(\varphi+\gamma) \right)}{\cos(\alpha)}}$$
+    </div>
+    <div class="eq-container">
+        <strong id="cylEvers">Evers Isotropic Diffuse:</strong>
+        $$I_p(r,\varphi) = \frac{I_o}{2\pi} \cdot \int_{-\pi}^{\pi} e^{-k_a \cdot C_b \cdot \left(\sqrt{R^2-(r \cdot \cos\gamma)^2}-r \cdot \sin\gamma \right)} d\gamma$$
+    </div>
+    <div class="eq-container">
+        <strong id="cylGen">General Diffuse Cylindrical:</strong>
+        $$I_p(r,\varphi) = \frac{I_o}{\gamma_1 + \gamma_2} \cdot \int_{-\gamma_2}^{\gamma_1} e^{\frac{-k_a \cdot C_b \cdot \left(\sqrt{R^2-\left( r \cdot \cos(\varphi+\gamma)\right)^2}-r \cdot \sin(\varphi+\gamma) \right)}{\cos(\alpha)}} d\gamma$$
+    </div>
+</div>
+
+<h2 id="sec2Title">2. Average Irradiance Equations ($I_{av}$)</h2>
+<div class="section-box flat">
+    <h3 id="flatTitle2">2.1 Flat Average Models</h3>
+    <div class="eq-container">
+        <strong id="iavf1">Standard Flat $I_{av}$:</strong>
+        $$I_{av} = \frac{I_o}{k_a \cdot C_b \cdot L} \cdot \left( 1 - e^{-k_a \cdot C_b \cdot L} \right)$$
+    </div>
+    <div class="eq-container">
+        <strong id="iavf2">Inclined Flat $I_{av}$:</strong>
+        $$I_{av} = \frac{I_o}{k_a \cdot C_b \cdot \frac{L}{\cos(\alpha)}} \cdot \left( 1 - e^{-k_a \cdot C_b \cdot \frac{L}{\cos(\alpha)}} \right)$$
+    </div>
+    <div class="eq-container">
+        <strong id="iavf3">Total Diffuse Flat $I_{av}$:</strong>
+        $$I_{av} = \frac{I_o}{\pi \cdot L} \int_{0}^{L} \int_{-\frac{\pi}{2}}^{\frac{\pi}{2}} e^{\frac{-k_a \cdot C_b \cdot x}{\cos(\alpha)}} d\alpha \cdot dx$$
+    </div>
+    <div class="eq-container">
+        <strong id="iavf4">Partial Diffuse Flat $I_{av}$:</strong>
+        $$I_{av} = \frac{I_o}{(\alpha_1 + \alpha_2) \cdot L} \int_{0}^{L} \int_{-\alpha_1}^{\alpha_2} e^{\frac{-k_a \cdot C_b \cdot x}{\cos(\alpha)}} d\alpha \cdot dx$$
+    </div>
+</div>
+
+<div class="section-box cylindrical">
+    <h3 id="cylTitle2">2.2 Cylindrical Average Models</h3>
+    <div class="eq-container">
+        <strong id="iavc1">Cylindrical $I_{av}$ (Cartesian):</strong>
+        $$I_{av} = \frac{I_o}{\pi \cdot R^2} \int_{-R}^{R} \int_{-\sqrt{R^2-x^2}}^{\sqrt{R^2-x^2}} e^{\frac{-k_a \cdot C_b \cdot \left( \sqrt{R^2-x^2}-y \right)}{\cos(\alpha)}} dx \cdot dy$$
+    </div>
+    <div class="eq-container">
+        <strong id="iavc2">Cylindrical Diffuse $I_{av}$ (Triple Integral):</strong>
+        $$I_{av} = \frac{I_o}{\pi R^2 (\gamma_1+\gamma_2)} \int_{0}^{R} \int_{-\pi}^{\pi} \int_{-\gamma_2}^{\gamma_1} e^{\frac{-k_a C_b \left(\sqrt{R^2-(r\cos(\varphi+\gamma))^2}-r\sin(\varphi+\gamma)\right)}{\cos(\alpha)}} r d\gamma d\varphi dr$$
+    </div>
+</div>
+
+<div class="section-box">
+    <h3 id="simTitle">2.3 Simplified Engineering Model</h3>
+    <div class="eq-container">
+        <strong>$I_{av}$ Simplified:</strong>
+        $$I_{av} = \frac{I_o}{k_a \cdot C_b \cdot L_{eq}} \cdot \left( 1 - e^{-k_a \cdot C_b \cdot L_{eq}} \right)$$
+    </div>
+    <div class="eq-container">
+        <strong>Equivalent Path Length ($L_{eq}$):</strong>
+        $$L_{eq} = \frac{(L \text{ or } R) \cdot f}{\cos(\alpha)}$$
+    </div>
+</div>
+
+<h2 id="sec3Title">3. Variable Key for Students</h2>
+<div class="section-box">
+    <table class="key-table">
+        <tbody id="keyBody"></tbody>
+    </table>
+</div>
+
+<div class="footer">UAL | Photobioreactor Lab | Standalone Master Set (v.2026)</div>
+
+<script>
+    let currentLang = 'EN';
+    const translations = {
+        EN: {
+            btn: 'ESPAÑOL',
+            mainTitle: 'PHOTOBIOREACTOR ENGINEERING: COMPLETE EQUATION SET',
+            subTitle: 'University of Almería | <strong>Full Irradiance Reference</strong>',
+            sec1Title: '1. Irradiance Profile Equations ($I_p$)',
+            flatTitle1: '1.1 Flat Geometry (Panels)',
+            flatDirect: 'Flat Profile:', flatTotal: 'Total Diffuse Flat:', flatPartial: 'Partial Diffuse Flat:',
+            cylTitle1: '1.2 Cylindrical Geometry (Tubes)',
+            cylCart: 'Cartesian ($x,y$):', cylCyl: 'Cylindrical ($r,\\varphi$):', 
+            cylShift: 'Cylindrical with Shift $\\gamma$:', cylEvers: 'Evers Isotropic Diffuse:', cylGen: 'General Diffuse Cylindrical:',
+            sec2Title: '2. Average Irradiance Equations ($I_{av}$)',
+            flatTitle2: '2.1 Flat Average Models',
+            iavf1: 'Standard Flat $I_{av}$:', iavf2: 'Inclined Flat $I_{av}$:', iavf3: 'Total Diffuse Flat $I_{av}$:', iavf4: 'Partial Diffuse Flat $I_{av}$:',
+            cylTitle2: '2.2 Cylindrical Average Models',
+            iavc1: 'Cylindrical $I_{av}$ (Cartesian):', iavc2: 'Cylindrical Diffuse $I_{av}$ (Triple Integral):',
+            simTitle: '2.3 Simplified Engineering Model',
+            sec3Title: '3. Variable Key for Students',
+            keyData: [
+                ['$I_o$', 'Incident Irradiance ($W/m^2$)', '$\\alpha$', 'Refraction angle (internal)'],
+                ['$I_p$', 'Irradiance at a specific point ($W/m^2$)', '$\\gamma$', 'Integration/Source angle (diffuse)'],
+                ['$I_{av}$', 'Average volumetric irradiance', '$R$', 'Reactor Radius ($m$)'],
+                ['$k_a$', 'Absorption coefficient ($m^2/g$)', '$L$', 'Panel Thickness ($m$)'],
+                ['$C_b$', 'Biomass concentration ($g/m^3$)', '$f$', 'Geometric correction factor']
+            ]
+        },
+        ES: {
+            btn: 'ENGLISH',
+            mainTitle: 'INGENIERÍA DE FOTOBIORREACTORES: CONJUNTO COMPLETO DE ECUACIONES',
+            subTitle: 'Universidad de Almería | <strong>Referencia Completa de Irradiancia</strong>',
+            sec1Title: '1. Ecuaciones de Perfil de Irradiancia ($I_p$)',
+            flatTitle1: '1.1 Geometría Plana (Paneles)',
+            flatDirect: 'Perfil Plano:', flatTotal: 'Plano Difuso Total:', flatPartial: 'Plano Difuso Parcial:',
+            cylTitle1: '1.2 Geometría Cilíndrica (Tubos)',
+            cylCart: 'Cartesianas ($x,y$):', cylCyl: 'Cilíndricas ($r,\\varphi$):', 
+            cylShift: 'Cilíndricas con Desfase $\\gamma$:', cylEvers: 'Difuso Isótropo de Evers:', cylGen: 'Cilíndrico Difuso General:',
+            sec2Title: '2. Ecuaciones de Irradiancia Promedio ($I_{av}$)',
+            flatTitle2: '2.1 Modelos de Promedio en Placa',
+            iavf1: '$I_{av}$ Plana Estándar:', iavf2: '$I_{av}$ Plana Inclinada:', iavf3: '$I_{av}$ Plana Difusa Total:', iavf4: '$I_{av}$ Plana Difusa Parcial:',
+            cylTitle2: '2.2 Modelos de Promedio Cilíndrico',
+            iavc1: '$I_{av}$ Cilíndrica (Cartesiana):', iavc2: '$I_{av}$ Cilíndrica Difusa (Integral Triple):',
+            simTitle: '2.3 Modelo de Ingeniería Simplificado',
+            sec3Title: '3. Leyenda de Variables para el Alumno',
+            keyData: [
+                ['$I_o$', 'Irradiancia Incidente ($W/m^2$)', '$\\alpha$', 'Ángulo de refracción (interno)'],
+                ['$I_p$', 'Irradiancia en un punto ($W/m^2$)', '$\\gamma$', 'Ángulo de integración/fuente (difuso)'],
+                ['$I_{av}$', 'Irradiancia promedio volumétrica', '$R$', 'Radio del Reactor ($m$)'],
+                ['$k_a$', 'Coeficiente de absorción ($m^2/g$)', '$L$', 'Espesor del Panel ($m$)'],
+                ['$C_b$', 'Concentración de biomasa ($g/m^3$)', '$f$', 'Factor de corrección geométrica']
+            ]
+        }
+    };
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'EN' ? 'ES' : 'EN';
+        const lang = translations[currentLang];
+        document.getElementById('langBtn').innerText = lang.btn;
+        document.getElementById('mainTitle').innerText = lang.mainTitle;
+        document.getElementById('subTitle').innerHTML = lang.subTitle;
+        document.getElementById('sec1Title').innerHTML = lang.sec1Title;
+        document.getElementById('flatTitle1').innerText = lang.flatTitle1;
+        document.getElementById('flatDirect').innerText = lang.flatDirect;
+        document.getElementById('flatTotal').innerText = lang.flatTotal;
+        document.getElementById('flatPartial').innerText = lang.flatPartial;
+        document.getElementById('cylTitle1').innerText = lang.cylTitle1;
+        document.getElementById('cylCart').innerText = lang.cylCart;
+        document.getElementById('cylCyl').innerText = lang.cylCyl;
+        document.getElementById('cylShift').innerHTML = lang.cylShift;
+        document.getElementById('cylEvers').innerText = lang.cylEvers;
+        document.getElementById('cylGen').innerText = lang.cylGen;
+        document.getElementById('sec2Title').innerHTML = lang.sec2Title;
+        document.getElementById('flatTitle2').innerText = lang.flatTitle2;
+        document.getElementById('iavf1').innerText = lang.iavf1;
+        document.getElementById('iavf2').innerText = lang.iavf2;
+        document.getElementById('iavf3').innerText = lang.iavf3;
+        document.getElementById('iavf4').innerText = lang.iavf4;
+        document.getElementById('cylTitle2').innerText = lang.cylTitle2;
+        document.getElementById('iavc1').innerText = lang.iavc1;
+        document.getElementById('iavc2').innerHTML = lang.iavc2;
+        document.getElementById('simTitle').innerText = lang.simTitle;
+        document.getElementById('sec3Title').innerText = lang.sec3Title;
+
+        const tbody = document.getElementById('keyBody');
+        tbody.innerHTML = '';
+        lang.keyData.forEach(row => {
+            const tr = document.createElement('tr');
+            row.forEach(cell => {
+                const td = document.createElement('td');
+                td.innerHTML = cell;
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        MathJax.typesetPromise();
+    }
+    toggleLanguage();
+</script>
+
+</body>
+</html>
